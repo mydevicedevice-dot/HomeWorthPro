@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard | Today's Home Worth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:      #0d1f3c;
+      --navy-mid:  #1a3158;
+      --gold:      #c9a96e;
+      --white:     #ffffff;
+      --off-white: #f8f6f2;
+      --gray-50:   #f9fafb;
+      --gray-100:  #f3f4f6;
+      --gray-200:  #e5e7eb;
+      --gray-300:  #d1d5db;
+      --gray-500:  #6b7280;
+      --gray-700:  #374151;
+      --green:     #16a34a;
+      --green-bg:  #dcfce7;
+      --blue:      #2563eb;
+      --blue-bg:   #dbeafe;
+      --yellow:    #d97706;
+      --yellow-bg: #fef3c7;
+      --red:       #dc2626;
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--gray-50);
+      color: var(--navy);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LOGIN SCREEN ── */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--navy) 0%, #162d55 100%);
+      padding: 24px;
+    }
+    .login-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 44px 40px;
+      width: 100%;
+      max-width: 400px;
+      border-top: 4px solid var(--gold);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+    }
+    .login-logo {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .login-logo-icon {
+      width: 52px; height: 52px;
+      background: var(--navy);
+      border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 10px;
+    }
+    .login-logo-icon svg { width: 26px; height: 26px; color: var(--gold); }
+    .login-logo h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      color: var(--navy);
+    }
+    .login-logo h1 span { color: var(--gold); }
+    .login-logo p { font-size: 12px; color: var(--gray-500); margin-top: 2px; }
+
+    .login-card h2 { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 20px; text-align: center; }
+
+    .lg { margin-bottom: 14px; }
+    .lg label { display: block; font-size: 11px; font-weight: 700; color: var(--navy); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 5px; }
+    .lg input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .lg input:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(13,31,60,0.07); }
+
+    .btn-login {
+      width: 100%;
+      background: var(--navy);
+      color: var(--white);
+      border: none;
+      padding: 14px;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: background .2s;
+      margin-top: 4px;
+    }
+    .btn-login:hover { background: var(--navy-mid); }
+    .btn-login:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    #loginErr {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--red);
+      display: none;
+      text-align: center;
+    }
+
+    .login-back {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--gray-500);
+    }
+    .login-back a { color: var(--navy); font-weight: 600; text-decoration: none; }
+
+    /* ── DASHBOARD ── */
+    #dashboard { display: none; min-height: 100vh; }
+
+    /* sidebar */
+    .layout { display: flex; height: 100vh; overflow: hidden; }
+    .sidebar {
+      width: 230px;
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 0 0 24px;
+    }
+    .sidebar-logo {
+      padding: 22px 22px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-logo .lname {
+      font-family: 'Playfair Display', serif;
+      font-size: 16px;
+      color: var(--white);
+    }
+    .sidebar-logo .lname span { color: var(--gold); }
+    .sidebar-logo .lsub { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+    .nav-section { padding: 18px 14px 6px; }
+    .nav-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; padding: 0 8px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.65);
+      cursor: pointer;
+      transition: background .2s, color .2s;
+      margin-bottom: 2px;
+      text-decoration: none;
+    }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.08); color: var(--white); }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .sidebar-bottom { margin-top: auto; padding: 0 14px; }
+    .btn-signout {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%; padding: 10px 12px;
+      background: rgba(220,38,38,0.12);
+      border: 1px solid rgba(220,38,38,0.2);
+      border-radius: 8px;
+      color: #fca5a5;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-signout:hover { background: rgba(220,38,38,0.22); }
+    .btn-signout svg { width: 15px; height: 15px; }
+
+    /* main content */
+    .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+    .topbar-admin {
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-admin h1 { font-size: 20px; font-weight: 700; color: var(--navy); }
+    .topbar-admin span { font-size: 13px; color: var(--gray-500); }
+    .admin-user { display: flex; align-items: center; gap: 10px; }
+    .admin-avatar {
+      width: 34px; height: 34px;
+      background: var(--navy);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: var(--gold);
+    }
+
+    .page { padding: 28px 32px; flex: 1; }
+
+    /* stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 20px 22px;
+      box-shadow: 0 1px 8px rgba(13,31,60,0.06);
+      border-left: 4px solid var(--gray-200);
+    }
+    .stat-card.blue   { border-color: var(--blue); }
+    .stat-card.green  { border-color: var(--green); }
+    .stat-card.gold   { border-color: var(--gold); }
+    .stat-card.purple { border-color: #7c3aed; }
+
+    .stat-card-label { font-size: 11px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+    .stat-card-val   { font-size: 30px; font-weight: 700; color: var(--navy); line-height: 1; }
+    .stat-card-sub   { font-size: 11px; color: var(--gray-500); margin-top: 4px; }
+
+    /* controls */
+    .controls {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 8px rgba(13,31,60,0.05);
+      flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; }
+    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--gray-300); }
+    .search-wrap input {
+      width: 100%;
+      padding: 9px 14px 9px 34px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--navy); }
+
+    .filter-select {
+      padding: 9px 14px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      color: var(--gray-700);
+      outline: none;
+      cursor: pointer;
+      background: var(--white);
+    }
+
+    .btn-refresh, .btn-csv {
+      display: flex; align-items: center; gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: background .2s;
+      border: none;
+      font-family: 'Inter', sans-serif;
+    }
+    .btn-refresh { background: var(--gray-100); color: var(--navy); }
+    .btn-refresh:hover { background: var(--gray-200); }
+    .btn-csv { background: var(--navy); color: var(--white); }
+    .btn-csv:hover { background: var(--navy-mid); }
+    .btn-refresh svg, .btn-csv svg { width: 14px; height: 14px; }
+
+    /* table */
+    .table-wrap {
+      background: var(--white);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 8px rgba(13,31,60,0.05);
+    }
+    .table-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--gray-200);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .table-head h3 { font-size: 15px; font-weight: 700; color: var(--navy); }
+    .lead-count { font-size: 12px; color: var(--gray-500); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: var(--gray-50);
+      padding: 11px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--navy); }
+    thead th .sort-icon { opacity: 0.4; margin-left: 4px; }
+    thead th.sorted .sort-icon { opacity: 1; color: var(--gold); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--gray-100);
+      transition: background .15s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gray-50); }
+
+    td {
+      padding: 13px 16px;
+      font-size: 13px;
+      color: var(--gray-700);
+      vertical-align: middle;
+    }
+    td.name { font-weight: 600; color: var(--navy); }
+    td.address { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    td.phone a, td.email a { color: var(--navy); text-decoration: none; font-weight: 500; }
+    td.phone a:hover, td.email a:hover { color: var(--gold); text-decoration: underline; }
+
+    .date-cell { white-space: nowrap; }
+    .date-main { color: var(--navy); font-weight: 500; }
+    .date-time { color: var(--gray-500); font-size: 11px; }
+
+    /* status badge + dropdown */
+    .status-wrap { position: relative; display: inline-block; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: opacity .2s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status-badge:hover { opacity: 0.8; }
+    .status-badge.new       { background: var(--blue-bg);   color: var(--blue); }
+    .status-badge.contacted { background: var(--yellow-bg); color: var(--yellow); }
+    .status-badge.qualified { background: var(--green-bg);  color: var(--green); }
+    .status-badge.closed    { background: var(--gray-100);  color: var(--gray-500); }
+    .status-badge svg { width: 7px; height: 7px; }
+
+    .status-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px); left: 0;
+      background: var(--white);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(13,31,60,0.14);
+      border: 1px solid var(--gray-200);
+      z-index: 50;
+      min-width: 130px;
+      overflow: hidden;
+    }
+    .status-menu.open { display: block; }
+    .status-opt {
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: background .15s;
+    }
+    .status-opt:hover { background: var(--gray-50); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-new       { background: var(--blue); }
+    .dot-contacted { background: var(--yellow); }
+    .dot-qualified { background: var(--green); }
+    .dot-closed    { background: var(--gray-300); }
+
+    /* empty / loading states */
+    .table-empty {
+      text-align: center;
+      padding: 56px 24px;
+      color: var(--gray-500);
+      font-size: 14px;
+    }
+    .table-empty svg { width: 40px; height: 40px; color: var(--gray-300); margin: 0 auto 12px; display: block; }
+
+    .loading-row td { text-align: center; padding: 48px; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 3px solid var(--gray-200);
+      border-top-color: var(--navy);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--navy); color: var(--white);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(13,31,60,0.25);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform .3s, opacity .3s;
+      z-index: 999;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast svg { width: 16px; height: 16px; color: var(--gold); }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; }
+      .main { height: calc(100vh - 180px); }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .page { padding: 20px 16px; }
+      .topbar-admin { padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════ LOGIN ═══════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 21V12h6v9"/></svg>
+      </div>
+      <h1>Today's <span>Home Worth</span></h1>
+      <p>Admin Dashboard</p>
+    </div>
+    <h2>Sign In</h2>
+    <form id="loginForm" novalidate>
+      <div class="lg">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="admin@todayshomeworth.com" autocomplete="email"/>
+      </div>
+      <div class="lg">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password"/>
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">Sign In</button>
+      <div id="loginErr"></div>
+    </form>
+    <div class="login-back">← <a href="index.html">Back to landing page</a></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ DASHBOARD ═══════════════════════════════════════ -->
+<div id="dashboard">
+  <div class="layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="lname">Today's <span>Home Worth</span></div>
+        <div class="lsub">Admin Panel</div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Menu</div>
+        <a class="nav-item active" href="#">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          All Leads
+        </a>
+        <a class="nav-item" href="index.html" target="_blank">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+          View Landing Page
+        </a>
+      </div>
+      <div class="sidebar-bottom">
+        <button class="btn-signout" onclick="signOut()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <div class="topbar-admin">
+        <div>
+          <h1>Leads Dashboard</h1>
+          <span id="lastRefreshed">Loading...</span>
+        </div>
+        <div class="admin-user">
+          <div class="admin-avatar" id="adminInitial">—</div>
+        </div>
+      </div>
+
+      <div class="page">
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-card-label">Total Leads</div>
+            <div class="stat-card-val" id="statTotal">—</div>
+            <div class="stat-card-sub">All time</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-card-label">New Today</div>
+            <div class="stat-card-val" id="statToday">—</div>
+            <div class="stat-card-sub">Since midnight</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-card-label">This Week</div>
+            <div class="stat-card-val" id="statWeek">—</div>
+            <div class="stat-card-sub">Last 7 days</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-card-label">Qualified</div>
+            <div class="stat-card-val" id="statQual">—</div>
+            <div class="stat-card-sub">Hot leads</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <div class="search-wrap">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="searchInput" placeholder="Search by name, phone, email, or address…"/>
+          </div>
+          <select class="filter-select" id="statusFilter">
+            <option value="">All Statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="qualified">Qualified</option>
+            <option value="closed">Closed</option>
+          </select>
+          <button class="btn-refresh" onclick="loadLeads()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Refresh
+          </button>
+          <button class="btn-csv" onclick="exportCSV()">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Export CSV
+          </button>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrap">
+          <div class="table-head">
+            <h3>Lead Submissions</h3>
+            <span class="lead-count" id="leadCount"></span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th onclick="sortBy('full_name')">Name <span class="sort-icon">↕</span></th>
+                  <th onclick="sortBy('phone')">Phone</th>
+                  <th onclick="sortBy('email')">Email</th>
+                  <th onclick="sortBy('property_address')">Property Address</th>
+                  <th onclick="sortBy('created_at')">Submitted <span class="sort-icon">↕</span></th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="leadsBody">
+                <tr class="loading-row"><td colspan="6"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /page -->
+    </div><!-- /main -->
+  </div><!-- /layout -->
+</div><!-- /dashboard -->
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  const { createClient } = supabase;
+  const db = createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
+
+  let allLeads   = [];
+  let sortField  = 'created_at';
+  let sortAsc    = false;
+  let openMenu   = null;
+
+  // ── CLOSE open status menu on outside click ──
+  document.addEventListener('click', e => {
+    if (openMenu && !openMenu.contains(e.target)) {
+      openMenu.querySelector('.status-menu').classList.remove('open');
+      openMenu = null;
+    }
+  });
+
+  // ── LOGIN ──
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email    = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const btn      = document.getElementById('loginBtn');
+    const err      = document.getElementById('loginErr');
+
+    btn.disabled    = true;
+    btn.textContent = 'Signing in…';
+    err.style.display = 'none';
+
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      err.textContent   = error.message || 'Invalid email or password.';
+      err.style.display = 'block';
+      btn.disabled    = false;
+      btn.textContent = 'Sign In';
+      return;
+    }
+
+    showDashboard(data.user);
+  });
+
+  function showDashboard(user) {
+    document.getElementById('loginScreen').style.display  = 'none';
+    document.getElementById('dashboard').style.display    = 'block';
+    const initial = (user.email || 'A')[0].toUpperCase();
+    document.getElementById('adminInitial').textContent = initial;
+    loadLeads();
+  }
+
+  async function signOut() {
+    await db.auth.signOut();
+    location.reload();
+  }
+
+  // ── LOAD LEADS ──
+  async function loadLeads() {
+    document.getElementById('leadsBody').innerHTML =
+      '<tr class="loading-row"><td colspan="6"><div class="spinner"></div></td></tr>';
+
+    const { data, error } = await db
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      document.getElementById('leadsBody').innerHTML =
+        `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--red);">Error loading leads: ${error.message}</td></tr>`;
+      return;
+    }
+
+    allLeads = data || [];
+    updateStats();
+    renderTable();
+
+    const now = new Date();
+    document.getElementById('lastRefreshed').textContent =
+      `Last refreshed: ${now.toLocaleTimeString()}`;
+  }
+
+  // ── STATS ──
+  function updateStats() {
+    const now     = new Date();
+    const today   = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekAgo = new Date(today); weekAgo.setDate(weekAgo.getDate() - 6);
+
+    document.getElementById('statTotal').textContent = allLeads.length;
+    document.getElementById('statToday').textContent = allLeads.filter(l => new Date(l.created_at) >= today).length;
+    document.getElementById('statWeek').textContent  = allLeads.filter(l => new Date(l.created_at) >= weekAgo).length;
+    document.getElementById('statQual').textContent  = allLeads.filter(l => l.status === 'qualified').length;
+  }
+
+  // ── SORT ──
+  function sortBy(field) {
+    if (sortField === field) { sortAsc = !sortAsc; }
+    else { sortField = field; sortAsc = false; }
+    renderTable();
+  }
+
+  // ── RENDER ──
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const filter = document.getElementById('statusFilter').value;
+
+    let leads = allLeads.filter(l => {
+      const matchSearch =
+        !search ||
+        (l.full_name || '').toLowerCase().includes(search) ||
+        (l.phone     || '').toLowerCase().includes(search) ||
+        (l.email     || '').toLowerCase().includes(search) ||
+        (l.property_address || '').toLowerCase().includes(search);
+      const matchStatus = !filter || l.status === filter;
+      return matchSearch && matchStatus;
+    });
+
+    leads.sort((a, b) => {
+      let va = a[sortField] || '';
+      let vb = b[sortField] || '';
+      if (sortField === 'created_at') { va = new Date(va); vb = new Date(vb); }
+      if (va < vb) return sortAsc ? -1 : 1;
+      if (va > vb) return sortAsc ?  1 : -1;
+      return 0;
+    });
+
+    document.getElementById('leadCount').textContent =
+      leads.length === 1 ? '1 lead' : `${leads.length} leads`;
+
+    const body = document.getElementById('leadsBody');
+    if (!leads.length) {
+      body.innerHTML = `
+        <tr><td colspan="6">
+          <div class="table-empty">
+            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+            No leads found
+          </div>
+        </td></tr>`;
+      return;
+    }
+
+    body.innerHTML = leads.map(l => {
+      const d    = new Date(l.created_at);
+      const date = d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+      const time = d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
+      return `
+        <tr>
+          <td class="name">${esc(l.full_name)}</td>
+          <td class="phone"><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></td>
+          <td class="email"><a href="mailto:${esc(l.email)}">${esc(l.email)}</a></td>
+          <td class="address" title="${esc(l.property_address)}">${esc(l.property_address)}</td>
+          <td class="date-cell">
+            <div class="date-main">${date}</div>
+            <div class="date-time">${time}</div>
+          </td>
+          <td>
+            <div class="status-wrap" id="sw-${l.id}">
+              <button class="status-badge ${l.status}" onclick="toggleMenu('${l.id}')">
+                <svg viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg>
+                ${l.status}
+              </button>
+              <div class="status-menu" id="sm-${l.id}">
+                ${['new','contacted','qualified','closed'].map(s => `
+                  <div class="status-opt" onclick="setStatus('${l.id}','${s}')">
+                    <div class="status-dot dot-${s}"></div>${s.charAt(0).toUpperCase()+s.slice(1)}
+                  </div>`).join('')}
+              </div>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── STATUS MENU ──
+  function toggleMenu(id) {
+    const wrap = document.getElementById('sw-' + id);
+    const menu = document.getElementById('sm-' + id);
+    if (openMenu && openMenu !== wrap) {
+      openMenu.querySelector('.status-menu').classList.remove('open');
+    }
+    const willOpen = !menu.classList.contains('open');
+    menu.classList.toggle('open');
+    openMenu = willOpen ? wrap : null;
+    event.stopPropagation();
+  }
+
+  async function setStatus(id, status) {
+    // Optimistic UI
+    const lead = allLeads.find(l => l.id === id);
+    if (lead) lead.status = status;
+    renderTable();
+    updateStats();
+
+    const { error } = await db.from('leads').update({ status }).eq('id', id);
+    if (error) {
+      showToast('Failed to update status');
+      await loadLeads();
+    } else {
+      showToast(`Status updated to "${status}"`);
+    }
+  }
+
+  // ── SEARCH / FILTER (live) ──
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('statusFilter').addEventListener('change', renderTable);
+
+  // ── EXPORT CSV ──
+  function exportCSV() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const filter = document.getElementById('statusFilter').value;
+    const leads  = allLeads.filter(l => {
+      const ms = !search ||
+        (l.full_name||'').toLowerCase().includes(search) ||
+        (l.phone||'').toLowerCase().includes(search) ||
+        (l.email||'').toLowerCase().includes(search) ||
+        (l.property_address||'').toLowerCase().includes(search);
+      return ms && (!filter || l.status === filter);
+    });
+
+    const rows = [
+      ['Name','Phone','Email','Property Address','Submitted','Status'],
+      ...leads.map(l => [
+        l.full_name, l.phone, l.email, l.property_address,
+        new Date(l.created_at).toLocaleString(), l.status
+      ])
+    ];
+    const csv  = rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `leads-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('CSV downloaded');
+  }
+
+  // ── TOAST ──
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ── AUTO-DETECT SESSION ──
+  (async () => {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) showDashboard(session.user);
+  })();
+</script>
+</body>
+</html>
